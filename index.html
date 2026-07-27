@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onryō — Diário de Caçada · Ghost of Yōtei</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root{
+  --bg: #0e1017;
+  --bg2: #151824;
+  --panel: #1a1e2b;
+  --panel-line: #2a2f40;
+  --paper: #eee5cf;
+  --paper-dark: #ddd0ae;
+  --ink: #1c1a16;
+  --red: #a3392c;
+  --red-bright: #c94a3a;
+  --gold: #c9a227;
+  --snow: #f1ede0;
+  --muted: #8993a6;
+  --muted-dim: #565e70;
+  --green-ok: #7c9473;
+
+  --c-yotei:#7c9473; --c-ishikari:#c9a24a; --c-tokachi:#8a97a8;
+  --c-nayoro:#a7c4c2; --c-teshio:#6f83a6; --c-oshima:#b2704f; --c-geral:#8b93a1;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(163,57,44,0.10), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(201,162,39,0.07), transparent 60%),
+    var(--bg);
+  color: var(--snow);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  line-height:1.5;
+  min-height:100vh;
+}
+
+.mono{font-family:'JetBrains Mono', monospace;}
+
+/* ---------- layout shell ---------- */
+.wrap{max-width:1180px; margin:0 auto; padding: 28px 20px 80px;}
+
+/* ---------- header / sash ---------- */
+.hero{
+  position:relative;
+  border:1px solid var(--panel-line);
+  background: linear-gradient(160deg, #191d29 0%, #12141d 100%);
+  border-radius:18px;
+  padding:32px 30px 26px;
+  overflow:hidden;
+  margin-bottom:22px;
+}
+.hero::before{
+  content:"";
+  position:absolute; inset:0;
+  background-image: radial-gradient(circle at 90% 15%, rgba(201,162,39,0.10), transparent 40%);
+  pointer-events:none;
+}
+.hero-top{display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap;}
+.eyebrow{
+  font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--red-bright); margin:0 0 8px;
+}
+h1.title{
+  font-family:'Shippori Mincho', serif; font-weight:700;
+  font-size: clamp(28px, 4vw, 42px);
+  margin:0 0 6px; color:var(--snow); letter-spacing:.01em;
+}
+.subtitle{color:var(--muted); font-size:14.5px; max-width:520px; margin:0;}
+
+.ring-wrap{display:flex; align-items:center; gap:14px; flex-shrink:0;}
+.ring-nums{text-align:right;}
+.ring-pct{font-family:'Shippori Mincho',serif; font-size:30px; color:var(--gold); line-height:1;}
+.ring-label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.12em; margin-top:4px;}
+
+svg.ring{transform:rotate(-90deg);}
+.ring-track{fill:none; stroke:#2a2f40; stroke-width:8;}
+.ring-fill{fill:none; stroke:var(--gold); stroke-width:8; stroke-linecap:round; transition: stroke-dashoffset .5s ease;}
+
+/* sash of the Yotei Six */
+.sash{
+  margin-top:26px; padding-top:22px; border-top:1px dashed var(--panel-line);
+}
+.sash-label{font-size:11px; text-transform:uppercase; letter-spacing:.15em; color:var(--muted); margin-bottom:12px; font-family:'JetBrains Mono',monospace;}
+.sash-names{display:flex; flex-wrap:wrap; gap:10px;}
+.sash-name{
+  position:relative; padding:8px 16px; border:1px solid var(--panel-line);
+  border-radius:999px; background:var(--bg2); font-family:'Shippori Mincho',serif;
+  font-size:14px; color:var(--snow); cursor:pointer; user-select:none; transition:.2s;
+}
+.sash-name:hover{border-color:var(--red);}
+.sash-name.done{ color:var(--muted-dim); border-color:var(--red); background:rgba(163,57,44,0.08);}
+.sash-name.done::after{
+  content:""; position:absolute; left:8px; right:8px; top:50%; height:2px;
+  background:var(--red-bright); transform:translateY(-50%) rotate(-3deg);
+}
+
+/* ---------- region filter chips ---------- */
+.filters{
+  display:flex; gap:8px; flex-wrap:wrap; margin: 20px 0 26px;
+  position:sticky; top:10px; z-index:20;
+  background:rgba(14,16,23,0.85); backdrop-filter:blur(6px);
+  padding:10px; border-radius:14px; border:1px solid var(--panel-line);
+}
+.chip{
+  padding:7px 14px; border-radius:999px; font-size:12.5px; cursor:pointer;
+  border:1px solid var(--panel-line); background:var(--panel); color:var(--muted);
+  display:flex; align-items:center; gap:7px; transition:.15s; white-space:nowrap;
+}
+.chip .dot{width:8px;height:8px;border-radius:50%;}
+.chip:hover{border-color:var(--gold); color:var(--snow);}
+.chip.active{background:var(--gold); color:#20180a; border-color:var(--gold); font-weight:600;}
+.chip.active .dot{background:#20180a;}
+
+/* ---------- map ---------- */
+.map-card{
+  border:1px solid var(--panel-line); background:var(--panel); border-radius:18px;
+  padding:22px; margin-bottom:26px;
+}
+.map-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px; flex-wrap:wrap; gap:6px;}
+.map-head h2{font-family:'Shippori Mincho',serif; font-size:19px; margin:0;}
+.map-note{font-size:12px; color:var(--muted-dim); max-width:340px;}
+
+.map-grid{display:grid; grid-template-columns: 1.1fr 1fr; gap:22px;}
+@media (max-width:760px){.map-grid{grid-template-columns:1fr;}}
+
+.hex-map{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+.hex{
+  position:relative; aspect-ratio:1/0.92; border-radius:14px; cursor:pointer;
+  display:flex; flex-direction:column; justify-content:flex-end; padding:10px;
+  border:1px solid rgba(255,255,255,0.08); overflow:hidden; transition:.18s;
+}
+.hex:hover{transform:translateY(-2px);}
+.hex.active{outline:2px solid var(--gold); outline-offset:2px;}
+.hex-name{font-size:12.5px; font-weight:700; color:#0e0f14; text-shadow:0 1px 0 rgba(255,255,255,.15);}
+.hex-pct{font-family:'JetBrains Mono',monospace; font-size:11px; color:#0e0f14; opacity:.8;}
+.hex-bar{height:4px; border-radius:3px; background:rgba(0,0,0,0.25); margin-top:6px; overflow:hidden;}
+.hex-bar > i{display:block; height:100%; background:#0e0f14; opacity:.55;}
+
+.region-legend{display:flex; flex-direction:column; gap:9px; justify-content:center;}
+.rl-row{display:flex; align-items:center; gap:10px; font-size:13px;}
+.rl-row .dot{width:10px;height:10px;border-radius:50%; flex-shrink:0;}
+.rl-row b{color:var(--snow); font-weight:600;}
+.rl-row span.stat{margin-left:auto; font-family:'JetBrains Mono',monospace; color:var(--muted); font-size:12px;}
+
+/* ---------- category sections ---------- */
+.section{margin-bottom:34px;}
+.section-head{
+  display:flex; align-items:center; gap:12px; margin-bottom:14px;
+  padding-bottom:10px; border-bottom:1px solid var(--panel-line);
+}
+.section-head .num{
+  font-family:'Shippori Mincho',serif; font-size:13px; color:var(--red-bright);
+  border:1px solid var(--red); border-radius:50%; width:26px; height:26px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.section-head h2{font-family:'Shippori Mincho',serif; font-weight:700; font-size:20px; margin:0; flex:1;}
+.section-head .count{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted);}
+
+.items{display:flex; flex-direction:column; gap:8px;}
+
+.item{
+  border:1px solid var(--panel-line); background:var(--panel); border-radius:12px;
+  padding:14px 16px; transition:.15s;
+}
+.item.complete{border-color: rgba(124,148,115,0.5); background: rgba(124,148,115,0.06);}
+.item-row{display:flex; align-items:flex-start; gap:12px;}
+.item-main{flex:1; min-width:0;}
+.item-title-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.item-name{font-weight:700; font-size:14.5px; color:var(--snow);}
+.item.complete .item-name{color:var(--green-ok);}
+.item-desc{font-size:12.8px; color:var(--muted); margin-top:3px;}
+.region-tag{
+  font-size:10px; text-transform:uppercase; letter-spacing:.06em; padding:2px 8px;
+  border-radius:999px; font-family:'JetBrains Mono',monospace; flex-shrink:0;
+  color:#0e0f14; opacity:.9;
+}
+
+/* checkbox control */
+.chk{
+  width:24px; height:24px; border-radius:7px; border:2px solid var(--muted-dim);
+  flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  background:transparent; transition:.15s; margin-top:1px;
+}
+.chk.on{background:var(--green-ok); border-color:var(--green-ok);}
+.chk svg{width:14px;height:14px; opacity:0; transition:.15s;}
+.chk.on svg{opacity:1;}
+
+/* counter control */
+.counter{display:flex; align-items:center; gap:10px; margin-top:8px;}
+.counter button{
+  width:28px; height:28px; border-radius:8px; border:1px solid var(--panel-line);
+  background:var(--bg2); color:var(--snow); font-size:16px; cursor:pointer; line-height:1;
+}
+.counter button:hover{border-color:var(--gold);}
+.counter-track{flex:1; height:8px; border-radius:5px; background:var(--bg2); overflow:hidden; min-width:60px;}
+.counter-track > i{display:block; height:100%; background:var(--gold);}
+.counter-val{font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--muted); min-width:52px; text-align:right;}
+
+/* list / sub-items (armor, weapons, songs, regional breakdown) */
+.sublist{margin-top:10px; padding-top:10px; border-top:1px dashed var(--panel-line); display:flex; flex-direction:column; gap:6px;}
+.subrow{display:flex; align-items:center; gap:10px; font-size:13px;}
+.subrow .chk{width:19px; height:19px; border-radius:5px;}
+.subrow .chk svg{width:11px;height:11px;}
+.sub-name{flex:1;}
+.sub-region{font-size:9.5px; opacity:.75;}
+
+.subcounter-row{display:flex; align-items:center; gap:10px; font-size:13px;}
+.subcounter-row .sub-name{flex:0 0 auto; min-width:120px;}
+.subcounter-row .counter{margin-top:0; flex:1;}
+
+/* main progress bar per item */
+.item-progress{height:5px; border-radius:4px; background:var(--bg2); overflow:hidden; margin-top:8px;}
+.item-progress > i{display:block; height:100%; background:var(--gold);}
+
+/* footer */
+.footer{
+  margin-top:30px; padding-top:18px; border-top:1px solid var(--panel-line);
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;
+}
+.footer p{font-size:11.5px; color:var(--muted-dim); margin:0; max-width:480px;}
+.reset-btn{
+  background:transparent; border:1px solid var(--red); color:var(--red-bright);
+  padding:9px 16px; border-radius:10px; cursor:pointer; font-size:12.5px; font-family:'Zen Kaku Gothic New',sans-serif;
+}
+.reset-btn:hover{background:rgba(163,57,44,0.12);}
+
+.empty-state{
+  text-align:center; padding:30px; color:var(--muted-dim); font-size:13px; border:1px dashed var(--panel-line); border-radius:12px;
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">Ghost of Yōtei · Ezo</p>
+        <h1 class="title">Diário do Onryō</h1>
+        <p class="subtitle">Acompanhe cada troféu, cada colecionável e cada nome riscado da sua faixa de vingança.</p>
+      </div>
+      <div class="ring-wrap">
+        <svg class="ring" width="76" height="76" viewBox="0 0 76 76">
+          <circle class="ring-track" cx="38" cy="38" r="32"></circle>
+          <circle id="ringFill" class="ring-fill" cx="38" cy="38" r="32" stroke-dasharray="201" stroke-dashoffset="201"></circle>
+        </svg>
+        <div class="ring-nums">
+          <div class="ring-pct" id="overallPct">0%</div>
+          <div class="ring-label">completo</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sash">
+      <div class="sash-label">A Faixa — Os Seis de Yōtei</div>
+      <div class="sash-names" id="sashNames"></div>
+    </div>
+  </div>
+
+  <div class="map-card">
+    <div class="map-head">
+      <h2>Mapa de Ezo</h2>
+      <p class="map-note">Esquema por região — clique para filtrar a lista abaixo. As posições são organizativas, não uma reprodução exata do mapa do jogo.</p>
+    </div>
+    <div class="map-grid">
+      <div class="hex-map" id="hexMap"></div>
+      <div class="region-legend" id="regionLegend"></div>
+    </div>
+  </div>
+
+  <div class="filters" id="filterBar"></div>
+
+  <div id="sections"></div>
+
+  <div class="footer">
+    <p>Seu progresso é salvo automaticamente neste navegador. Este é um guia de acompanhamento não-oficial baseado nas listas públicas de troféus de Ghost of Yōtei.</p>
+    <button class="reset-btn" id="resetBtn">Reiniciar progresso</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================= DATA ============================= */
+const REGIONS = {
+  geral:    { label:'Todo o mapa',                 color:'var(--c-geral)'   },
+  yotei:    { label:'Planícies de Yōtei',          color:'var(--c-yotei)'   },
+  ishikari: { label:'Planície de Ishikari',        color:'var(--c-ishikari)'},
+  tokachi:  { label:'Serra de Tokachi',            color:'var(--c-tokachi)' },
+  nayoro:   { label:'Terras Selvagens de Nayoro',  color:'var(--c-nayoro)'  },
+  teshio:   { label:'Cume de Teshio',              color:'var(--c-teshio)' },
+  oshima:   { label:'Costa de Oshima',             color:'var(--c-oshima)' },
+};
+const REGION_ORDER = ['yotei','ishikari','tokachi','nayoro','teshio','oshima'];
+
+const CATS = {
+  historia:    { title:'Jornada de Vingança',       sub:'Missões principais e reviravoltas da história' },
+  mestres:     { title:'Mestres & Contos',          sub:'Sensei Tales e histórias paralelas marcantes' },
+  combate:     { title:'Combate & Habilidades',     sub:'Técnicas, execuções e minijogos' },
+  exploracao:  { title:'Exploração & Colecionáveis',sub:'Itens cumulativos espalhados por Ezo' },
+  equipamento: { title:'Equipamento',                sub:'Armaduras e armas para colecionar' },
+};
+
+// item.type: 'check' | 'counter' | 'list' | 'regioncounter'
+const ITEMS = [
+  // ---------------- HISTÓRIA ----------------
+  {id:'h1', cat:'historia', region:['geral'], type:'check', name:'O Cobra', desc:'Risque o primeiro nome da sua faixa.', sash:true},
+  {id:'h2', cat:'historia', region:['geral'], type:'check', name:'O Oni', desc:'Apague a chama de um cruel senhor da guerra.', sash:true},
+  {id:'h3', cat:'historia', region:['geral'], type:'check', name:'O Kitsune', desc:'Mande o líder dos espiões de Saito de volta para as sombras.', sash:true},
+  {id:'h4', cat:'historia', region:['geral'], type:'check', name:'O Dragão', desc:'Aniquile o primogênito preferido.', sash:true},
+  {id:'h5', cat:'historia', region:['geral'], type:'check', name:'O Aranha', desc:'Derrote o filho de um tirano.', sash:true},
+  {id:'h9', cat:'historia', region:['geral'], type:'check', name:'A Ira da Onryō', desc:'Reviva a Noite da Árvore em Chamas.', sash:false},
+  {id:'h7', cat:'historia', region:['geral'], type:'check', name:'A Mulher por Trás da Máscara', desc:'Tenha compaixão pela filha da dona da pousada.'},
+  {id:'h8', cat:'historia', region:['geral'], type:'check', name:'Lobos Gêmeos', desc:'Reencontre um fantasma do passado.'},
+  {id:'h6', cat:'historia', region:['geral'], type:'check', name:'O Descanso da Onryō', desc:'Encontre perspectivas de vida depois da caçada — final da jornada.', sash:true, sashLabel:'Saito'},
+
+  // ---------------- MESTRES & CONTOS ----------------
+  {id:'m1', cat:'mestres', region:['ishikari'], type:'check', name:'O Caminho da Yari', desc:'Ajude o sensei Takahashi a defender seu dojo (Planície de Ishikari).'},
+  {id:'m2', cat:'mestres', region:['teshio'], type:'check', name:'O Caminho da Kusarigama', desc:'Ajude o mestre Enomoto a confrontar seu neto (Cume de Teshio).'},
+  {id:'m3', cat:'mestres', region:['tokachi'], type:'check', name:'O Caminho da Odachi', desc:'Ajude o mestre Yoshida a defender seu dojo na batalha final (Serra de Tokachi).'},
+  {id:'m4', cat:'mestres', region:['oshima'], type:'check', name:'De um Fantasma para Outro', desc:'Obtenha a lâmina de um herói lendário no Santuário Esquecido (Costa de Oshima).'},
+  {id:'m5', cat:'mestres', region:['nayoro'], type:'check', name:'Sitturaynu', desc:'Faça uma refeição com a huci (Terras Selvagens de Nayoro).'},
+  {id:'m6', cat:'mestres', region:['yotei'], type:'check', name:'Pausa para Respirar', desc:'Obtenha a pontuação máxima no ku-e-shinok (Planícies de Yōtei).'},
+  {id:'m7', cat:'mestres', region:['yotei'], type:'check', name:'Invencível', desc:'Derrote Takezo, o Invencível, no cume do Monte Yōtei.'},
+  {id:'m8', cat:'mestres', region:['teshio'], type:'check', name:'A Guardiã das Kunais', desc:'Ajude Hana a proteger suas fazendas (Cume de Teshio).'},
+  {id:'m9', cat:'mestres', region:['ishikari'], type:'check', name:'O Dom da Destruição', desc:'Ajude Ina a repelir os Invasores do Oni (Planície de Ishikari).'},
+  {id:'m10', cat:'mestres', region:['yotei'], type:'check', name:'Um Nome para um Companheiro', desc:'Escolha um nome para o seu cavalo (Planícies de Yōtei).'},
+
+  // ---------------- COMBATE & HABILIDADES ----------------
+  {id:'c1', cat:'combate', region:['oshima'], type:'check', name:'Atiradora Nata', desc:'Realize um Aparo de Pistola durante um Confronto (Costa de Oshima).'},
+  {id:'c2', cat:'combate', region:['teshio'], type:'check', name:'As Garras da Coruja', desc:'Realize um assassinato com a kusarigama para matar um inimigo à distância (Cume de Teshio).'},
+  {id:'c3', cat:'combate', region:['geral'], type:'check', name:'Sayonara', desc:'Faça um inimigo sofrer uma queda fatal de um penhasco com uma Ombrada ou Chute do Tufão.'},
+  {id:'c4', cat:'combate', region:['geral'], type:'check', name:'Deixou Cair Algo?', desc:'Desarme um inimigo e mate-o com a arma dele.'},
+  {id:'c5', cat:'combate', region:['geral'], type:'counter', target:20, name:'O Horror', desc:'Faça com que 20 inimigos caiam de medo usando o Uivo de Onryō.'},
+  {id:'c6', cat:'combate', region:['geral'], type:'check', name:'Isca para a Loba', desc:'Use uma jarra de saquê vazia para provocar um assassinato com a loba.'},
+  {id:'c7', cat:'combate', region:['geral'], type:'check', name:'Em Sincronia', desc:'Obtenha êxito num Confronto ou num Assassinato com companhia.'},
+  {id:'c8', cat:'combate', region:['geral'], type:'check', name:'Queimada Predatória', desc:'Mate um inimigo ateando fogo no mato.'},
+  {id:'c9', cat:'combate', region:['geral'], type:'check', name:'Jeitosa com Moedas', desc:'Ganhe um amuleto jogando zeni hajiki.'},
+  {id:'c10', cat:'combate', region:['geral'], type:'check', name:'À Beira do Fogo', desc:'Toque uma música de shamisen num acampamento.'},
+  {id:'c11', cat:'combate', region:['geral'], type:'check', name:'Recordação', desc:'Personalize uma cena no Modo Foto.'},
+
+  // ---------------- EXPLORAÇÃO & COLECIONÁVEIS ----------------
+  {id:'e1', cat:'exploracao', region:['geral'], type:'counter', target:10, name:'Adega de Saquês', desc:'Colete 10 jarras cheias de saquê.'},
+  {id:'e2', cat:'exploracao', region:['geral'], type:'counter', target:10, name:'Persuasiva', desc:'Interrogue 10 inimigos.'},
+  {id:'e3', cat:'exploracao', region:['geral'], type:'counter', target:10, name:'Não se Dá Sorte ao Azar', desc:'Aprimore 10 amuletos pelo menos uma vez.'},
+  {id:'e4', cat:'exploracao', region:['geral'], type:'counter', target:4, name:'Tal Pai, Tal Filha', desc:'Aprimore ao máximo a Lâmina do Lobo (4 melhorias na Forja do Pai).'},
+  {id:'e5', cat:'exploracao', region:['geral'], type:'counter', target:30, name:'Pura Fachada', desc:'Obtenha 30 peças de equipamentos cosméticos (tinturas e kits de arma).'},
+  {id:'e6', cat:'exploracao', region:['yotei'], type:'check', name:'Herança', desc:'Obtenha os amuletos dos seus pais no cume do Monte Yōtei.'},
+  {id:'e7', cat:'exploracao', region:['geral'], type:'counter', target:8, name:'Donativos para um Fantasma', desc:'Pegue 8 oferendas deixadas para a onryō (uma por pousada após cada capítulo).'},
+  {id:'e8', cat:'exploracao', region:['geral'], type:'counter', target:12, name:'Raposa Astuta', desc:'Solucione as 12 caixas-enigma dos Nove Caudas.'},
+  {id:'e9', cat:'exploracao', region:['geral'], type:'regioncounter', name:'Olhar de Artista', desc:'Conclua todas as pinturas sumi-e (15 no total).',
+    subs:[
+      {id:'e9-yotei', region:'yotei', target:4},
+      {id:'e9-ishikari', region:'ishikari', target:3},
+      {id:'e9-tokachi', region:'tokachi', target:2},
+      {id:'e9-nayoro', region:'nayoro', target:2},
+      {id:'e9-teshio', region:'teshio', target:2},
+      {id:'e9-oshima', region:'oshima', target:2},
+    ]},
+  {id:'e10', cat:'exploracao', region:['geral'], type:'counter', target:11, name:'Guardiã de Inari', desc:'Receba a máscara de raposa após concluir os 11 covis de raposa (entregue em Sarufutsu, Cume de Teshio).'},
+  {id:'e11', cat:'exploracao', region:['geral'], type:'list', name:'Tal Mãe, Tal Filha', desc:'Aprenda todas as 8 músicas de shamisen (1 inicial + 7 a encontrar).',
+    subs:[
+      {id:'e11-1', label:'Song of Shrines', region:'geral'},
+      {id:'e11-2', label:'Song of the Wolf', region:'geral', hint:'complete 4 Covis do Lobo'},
+      {id:'e11-3', label:'Song of the Spirit', region:'yotei'},
+      {id:'e11-4', label:'Song of Well-Being', region:'ishikari'},
+      {id:'e11-5', label:'Song of the Ainu', region:'tokachi'},
+      {id:'e11-6', label:'Song of Revenge', region:'geral'},
+      {id:'e11-7', label:'Song of Vanity', region:'teshio'},
+    ]},
+  {id:'e12', cat:'exploracao', region:['geral'], type:'regioncounter', name:'Os Lobos de Ezo', desc:'Conclua todas as 10 tocas de lobos.',
+    subs:[
+      {id:'e12-yotei', region:'yotei', target:2},
+      {id:'e12-ishikari', region:'ishikari', target:2},
+      {id:'e12-tokachi', region:'tokachi', target:2},
+      {id:'e12-nayoro', region:'nayoro', target:1},
+      {id:'e12-teshio', region:'teshio', target:2},
+      {id:'e12-oshima', region:'oshima', target:1},
+    ]},
+  {id:'e13', cat:'exploracao', region:['geral'], type:'list', isSubCounter:true, name:'Corpo, Mente e Espírito', desc:'Conclua todos os desafios do bambu, escaladas de santuário e fontes termais.',
+    subs:[
+      {id:'e13-bamboo', label:'Golpes de Bambu', target:15},
+      {id:'e13-shrine', label:'Escaladas de Santuário', target:13},
+      {id:'e13-onsen', label:'Fontes Termais', target:16},
+    ]},
+  {id:'e14', cat:'exploracao', region:['ishikari'], type:'counter', target:5, name:'Arpão Improvisado', desc:'Arpoe 5 peixes com a yari.'},
+  {id:'e15', cat:'exploracao', region:['geral'], type:'counter', target:31, name:'Caçadora sem Igual', desc:'Conclua todos os 31 casos de alvos procurados.'},
+  {id:'e16', cat:'exploracao', region:['geral'], type:'counter', target:30, name:'Momentos de Reflexão', desc:'Ache 30 Altares de Reflexão (existem 61 no total).'},
+  {id:'e17', cat:'exploracao', region:['geral'], type:'list', name:'Cria da Montanha', desc:'Solucione os 5 quebra-cabeças dos Relicários da Montanha.',
+    subs:[
+      {id:'e17-1', label:'Relicário — Planícies de Yōtei', region:'yotei'},
+      {id:'e17-2', label:'Relicário — Planície de Ishikari', region:'ishikari'},
+      {id:'e17-3', label:'Relicário — Serra de Tokachi', region:'tokachi'},
+      {id:'e17-4', label:'Relicário — Cume de Teshio', region:'teshio'},
+      {id:'e17-5', label:'Relicário — Costa de Oshima', region:'oshima'},
+    ]},
+  {id:'e18', cat:'exploracao', region:['geral'], type:'counter', target:10, name:'Diálogo com a Terra', desc:'Faça uma reverência ou toque shamisen em 10 lugares especiais de Ezo.'},
+  {id:'e19', cat:'exploracao', region:['geral'], type:'regioncounter', name:'Pelos Vivos', desc:'Livre Ezo de todos os 22 acampamentos dos Seis de Yōtei.',
+    subs:[
+      {id:'e19-yotei', region:'yotei', target:3},
+      {id:'e19-ishikari', region:'ishikari', target:5},
+      {id:'e19-tokachi', region:'tokachi', target:2},
+      {id:'e19-teshio', region:'teshio', target:7},
+      {id:'e19-oshima', region:'oshima', target:5},
+    ]},
+
+  // ---------------- EQUIPAMENTO ----------------
+  {id:'eq1', cat:'equipamento', region:['geral'], type:'list', name:'Preparada para Tudo', desc:'Adquira todas as armaduras.',
+    subs:[
+      {id:'eq1-1', label:"Armadura de Taro", region:'geral'},
+      {id:'eq1-2', label:'Armadura do Imortal', region:'ishikari'},
+      {id:'eq1-3', label:'Quimono Carmesim', region:'teshio'},
+      {id:'eq1-4', label:'Armadura Libélula', region:'tokachi'},
+      {id:'eq1-5', label:'Armadura Lírio-Aranha', region:'tokachi'},
+      {id:'eq1-6', label:'Vestes de Sitturaynu', region:'nayoro'},
+      {id:'eq1-7', label:'Armadura da Guarda de Ginji', region:'oshima'},
+      {id:'eq1-8', label:'Fundoshi', region:'geral', hint:'complete todas as fontes termais'},
+      {id:'eq1-9', label:'Armadura de Mestre Caçador', region:'oshima'},
+    ]},
+  {id:'eq2', cat:'equipamento', region:['geral'], type:'list', name:'Arsenal Completo', desc:'Adquira todas as armas corpo a corpo.',
+    subs:[
+      {id:'eq2-1', label:'Lâmina do Lobo', region:'geral', hint:'arma inicial'},
+      {id:'eq2-2', label:'Dual Katana', region:'geral', hint:'história'},
+      {id:'eq2-3', label:'Yari', region:'ishikari'},
+      {id:'eq2-4', label:'Odachi', region:'geral', hint:'história'},
+      {id:'eq2-5', label:'Kusarigama', region:'teshio'},
+    ]},
+  {id:'eq3', cat:'equipamento', region:['geral'], type:'list', name:'Olhos no Alvo', desc:'Adquira todas as armas de longo alcance.',
+    subs:[
+      {id:'eq3-1', label:'Hankyu', region:'geral'},
+      {id:'eq3-2', label:'Yumi', region:'geral'},
+      {id:'eq3-3', label:'Bombas', region:'ishikari'},
+      {id:'eq3-4', label:'Tanegashima', region:'geral', hint:'história'},
+    ]},
+  {id:'eq4', cat:'equipamento', region:['geral'], type:'list', name:'Rápida e Rasteira', desc:'Adquira todas as armas de uso imediato.',
+    subs:[
+      {id:'eq4-1', label:'Arma rápida 1', region:'geral', hint:'história'},
+      {id:'eq4-2', label:'Arma rápida 2', region:'geral', hint:'história'},
+      {id:'eq4-3', label:'Metsubushi', region:'yotei'},
+      {id:'eq4-4', label:'Kunai', region:'teshio'},
+      {id:'eq4-5', label:'Tanzutsu', region:'oshima'},
+    ]},
+];
+
+/* ============================= STATE ============================= */
+const STORE_KEY = 'goy-tracker-v1';
+let state = { checks:{}, counters:{} };
+let activeRegion = 'all';
+let saveTimer = null;
+
+function isItemComplete(item){
+  if(item.type==='check') return !!state.checks[item.id];
+  if(item.type==='counter') return (state.counters[item.id]||0) >= item.target;
+  if(item.type==='list' && item.isSubCounter){
+    return item.subs.every(s => (state.counters[s.id]||0) >= s.target);
+  }
+  if(item.type==='list'){
+    return item.subs.every(s => !!state.checks[s.id]);
+  }
+  if(item.type==='regioncounter'){
+    return item.subs.every(s => (state.counters[s.id]||0) >= s.target);
+  }
+  return false;
+}
+function itemProgress(item){
+  if(item.type==='check') return isItemComplete(item) ? [1,1] : [0,1];
+  if(item.type==='counter') return [Math.min(state.counters[item.id]||0, item.target), item.target];
+  if(item.type==='list' && item.isSubCounter){
+    let done=0, total=0;
+    item.subs.forEach(s=>{ total+=s.target; done+=Math.min(state.counters[s.id]||0, s.target); });
+    return [done, total];
+  }
+  if(item.type==='list'){
+    let done=0; item.subs.forEach(s=>{ if(state.checks[s.id]) done++; });
+    return [done, item.subs.length];
+  }
+  if(item.type==='regioncounter'){
+    let done=0, total=0;
+    item.subs.forEach(s=>{ total+=s.target; done+=Math.min(state.counters[s.id]||0, s.target); });
+    return [done,total];
+  }
+  return [0,1];
+}
+function itemRegions(item){
+  if(item.type==='regioncounter' || (item.type==='list' && item.subs.some(s=>s.region))){
+    const rs = new Set(item.subs.map(s=>s.region).filter(Boolean));
+    if(rs.size===0) return item.region;
+    return [...rs];
+  }
+  return item.region;
+}
+
+/* ============================= RENDER ============================= */
+function render(){
+  renderRing();
+  renderSash();
+  renderFilters();
+  renderMap();
+  renderSections();
+}
+
+function renderRing(){
+  let done=0, total=0;
+  ITEMS.forEach(it=>{ const [d,t]=itemProgress(it); done+=d; total+=t; });
+  const pct = total? Math.round((done/total)*100) : 0;
+  document.getElementById('overallPct').textContent = pct + '%';
+  const circumference = 201;
+  const offset = circumference - (pct/100)*circumference;
+  document.getElementById('ringFill').style.strokeDashoffset = offset;
+}
+
+function renderSash(){
+  const sashItems = ITEMS.filter(i=>i.sash);
+  const el = document.getElementById('sashNames');
+  el.innerHTML = sashItems.map(it=>{
+    const done = isItemComplete(it);
+    const label = it.sashLabel || it.name;
+    return `<div class="sash-name ${done?'done':''}" data-toggle="${it.id}">${label}</div>`;
+  }).join('');
+  el.querySelectorAll('[data-toggle]').forEach(node=>{
+    node.addEventListener('click', ()=>{
+      const id = node.getAttribute('data-toggle');
+      state.checks[id] = !state.checks[id];
+      persist(); render();
+    });
+  });
+}
+
+function renderFilters(){
+  const bar = document.getElementById('filterBar');
+  let html = `<div class="chip ${activeRegion==='all'?'active':''}" data-region="all"><span class="dot" style="background:var(--gold)"></span>Todas as regiões</div>`;
+  REGION_ORDER.forEach(r=>{
+    html += `<div class="chip ${activeRegion===r?'active':''}" data-region="${r}"><span class="dot" style="background:${REGIONS[r].color}"></span>${REGIONS[r].label}</div>`;
+  });
+  bar.innerHTML = html;
+  bar.querySelectorAll('.chip').forEach(c=>{
+    c.addEventListener('click', ()=>{ activeRegion = c.getAttribute('data-region'); render(); });
+  });
+}
+
+function regionStats(region){
+  let done=0, total=0;
+  ITEMS.forEach(it=>{
+    const regs = itemRegions(it);
+    if(!regs.includes(region)) return;
+    if(it.type==='regioncounter' || (it.type==='list' && it.subs.some(s=>s.region))){
+      it.subs.forEach(s=>{
+        if(s.region !== region) return;
+        if(it.isSubCounter){ total += s.target; done += Math.min(state.counters[s.id]||0, s.target); }
+        else if(s.target){ total += s.target; done += Math.min(state.counters[s.id]||0, s.target); }
+        else { total += 1; if(state.checks[s.id]) done += 1; }
+      });
+    } else {
+      const [d,t] = itemProgress(it);
+      done += d; total += t;
+    }
+  });
+  return {done,total, pct: total? Math.round(done/total*100):0};
+}
+
+function renderMap(){
+  const hexMap = document.getElementById('hexMap');
+  const legend = document.getElementById('regionLegend');
+  let hexHtml = '';
+  let legendHtml = '';
+  REGION_ORDER.forEach(r=>{
+    const st = regionStats(r);
+    hexHtml += `
+      <div class="hex ${activeRegion===r?'active':''}" data-region="${r}" style="background:${REGIONS[r].color}">
+        <div class="hex-name">${REGIONS[r].label}</div>
+        <div class="hex-pct">${st.pct}% · ${st.done}/${st.total}</div>
+        <div class="hex-bar"><i style="width:${st.pct}%"></i></div>
+      </div>`;
+    legendHtml += `
+      <div class="rl-row">
+        <span class="dot" style="background:${REGIONS[r].color}"></span>
+        <b>${REGIONS[r].label}</b>
+        <span class="stat">${st.done}/${st.total}</span>
+      </div>`;
+  });
+  hexMap.innerHTML = hexHtml;
+  legend.innerHTML = legendHtml;
+  hexMap.querySelectorAll('.hex').forEach(h=>{
+    h.addEventListener('click', ()=>{
+      const r = h.getAttribute('data-region');
+      activeRegion = (activeRegion===r) ? 'all' : r;
+      render();
+    });
+  });
+}
+
+function renderSections(){
+  const container = document.getElementById('sections');
+  let html = '';
+  let secIndex = 0;
+  Object.keys(CATS).forEach(catKey=>{
+    const catItems = ITEMS.filter(it=>{
+      if(it.cat!==catKey) return false;
+      if(activeRegion==='all') return true;
+      return itemRegions(it).includes(activeRegion);
+    });
+    if(catItems.length===0) return;
+    secIndex++;
+    const doneCount = catItems.filter(isItemComplete).length;
+    html += `
+      <div class="section">
+        <div class="section-head">
+          <div class="num">${String(secIndex).padStart(2,'0')}</div>
+          <h2>${CATS[catKey].title}</h2>
+          <div class="count">${doneCount}/${catItems.length}</div>
+        </div>
+        <div class="items">
+          ${catItems.map(renderItem).join('')}
+        </div>
+      </div>`;
+  });
+  if(!html){
+    html = `<div class="empty-state">Nenhuma conquista encontrada para esta região.</div>`;
+  }
+  container.innerHTML = html;
+  attachItemEvents(container);
+}
+
+function regionTagHtml(regs){
+  if(!regs || regs.length===0) return '';
+  return regs.map(r=>`<span class="region-tag" style="background:${REGIONS[r].color}">${REGIONS[r].label.replace('Todo o mapa','Geral')}</span>`).join('');
+}
+
+function renderItem(item){
+  const complete = isItemComplete(item);
+  const [done,total] = itemProgress(item);
+  const pct = total? Math.round(done/total*100) : 0;
+  const regs = itemRegions(item);
+
+  let controlHtml = '';
+  if(item.type==='check'){
+    controlHtml = `<div class="chk ${complete?'on':''}" data-check="${item.id}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0e0f14" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+    </div>`;
+  } else if(item.type==='counter'){
+    controlHtml = `<div class="chk ${complete?'on':''}" style="pointer-events:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0e0f14" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+    </div>`;
+  } else {
+    controlHtml = `<div class="chk ${complete?'on':''}" style="pointer-events:none;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0e0f14" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+    </div>`;
+  }
+
+  let bodyExtra = '';
+  if(item.type==='counter'){
+    bodyExtra = `
+      <div class="counter">
+        <button data-dec="${item.id}" data-max="${item.target}">−</button>
+        <div class="counter-track"><i style="width:${pct}%"></i></div>
+        <button data-inc="${item.id}" data-max="${item.target}">+</button>
+        <div class="counter-val">${done}/${total}</div>
+      </div>`;
+  } else if(item.type==='list' && item.isSubCounter){
+    bodyExtra = `<div class="sublist">${item.subs.map(s=>{
+      const v = state.counters[s.id]||0;
+      const p = Math.min(100, Math.round(v/s.target*100));
+      return `<div class="subcounter-row">
+        <span class="sub-name">${s.label}</span>
+        <div class="counter">
+          <button data-dec="${s.id}" data-max="${s.target}">−</button>
+          <div class="counter-track"><i style="width:${p}%"></i></div>
+          <button data-inc="${s.id}" data-max="${s.target}">+</button>
+          <div class="counter-val">${v}/${s.target}</div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  } else if(item.type==='list'){
+    bodyExtra = `<div class="sublist">${item.subs.map(s=>{
+      const on = !!state.checks[s.id];
+      const rTag = s.region ? `<span class="sub-region region-tag" style="background:${REGIONS[s.region].color}">${REGIONS[s.region].label.replace('Todo o mapa','Geral')}</span>` : '';
+      return `<div class="subrow">
+        <div class="chk ${on?'on':''}" data-check="${s.id}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#0e0f14" stroke-width="3"><path d="M4 12l5 5L20 6"/></svg>
+        </div>
+        <span class="sub-name">${s.label}${s.hint?` <span style="color:var(--muted-dim); font-size:11.5px;">(${s.hint})</span>`:''}</span>
+        ${rTag}
+      </div>`;
+    }).join('')}</div>`;
+  } else if(item.type==='regioncounter'){
+    bodyExtra = `<div class="sublist">${item.subs.map(s=>{
+      const v = state.counters[s.id]||0;
+      const p = Math.min(100, Math.round(v/s.target*100));
+      return `<div class="subcounter-row">
+        <span class="sub-name"><span class="region-tag" style="background:${REGIONS[s.region].color}">${REGIONS[s.region].label}</span></span>
+        <div class="counter">
+          <button data-dec="${s.id}" data-max="${s.target}">−</button>
+          <div class="counter-track"><i style="width:${p}%"></i></div>
+          <button data-inc="${s.id}" data-max="${s.target}">+</button>
+          <div class="counter-val">${v}/${s.target}</div>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  const showProgressBar = (item.type==='counter' || item.type==='list' || item.type==='regioncounter');
+
+  return `
+    <div class="item ${complete?'complete':''}" data-item="${item.id}">
+      <div class="item-row">
+        ${controlHtml}
+        <div class="item-main">
+          <div class="item-title-row">
+            <span class="item-name">${item.name}</span>
+            ${item.type==='check' ? regionTagHtml(regs) : ''}
+          </div>
+          <div class="item-desc">${item.desc}</div>
+          ${bodyExtra}
+        </div>
+      </div>
+    </div>`;
+}
+
+function attachItemEvents(root){
+  root.querySelectorAll('[data-check]').forEach(node=>{
+    node.addEventListener('click', ()=>{
+      const id = node.getAttribute('data-check');
+      state.checks[id] = !state.checks[id];
+      persist(); render();
+    });
+  });
+  root.querySelectorAll('[data-inc]').forEach(node=>{
+    node.addEventListener('click', ()=>{
+      const id = node.getAttribute('data-inc');
+      const max = parseInt(node.getAttribute('data-max'));
+      state.counters[id] = Math.min(max, (state.counters[id]||0)+1);
+      persist(); render();
+    });
+  });
+  root.querySelectorAll('[data-dec]').forEach(node=>{
+    node.addEventListener('click', ()=>{
+      const id = node.getAttribute('data-dec');
+      state.counters[id] = Math.max(0, (state.counters[id]||0)-1);
+      persist(); render();
+    });
+  });
+}
+
+/* ============================= PERSISTENCE (localStorage) ============================= */
+function loadStateSync(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && typeof parsed === 'object'){
+        state = { checks: parsed.checks || {}, counters: parsed.counters || {} };
+      }
+    }
+  }catch(e){ /* localStorage indisponível ou dado corrompido — segue com estado padrão */ }
+}
+function persist(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+    catch(e){ console.error('Falha ao salvar progresso', e); }
+  }, 200);
+}
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(!confirm('Isso vai apagar todo o seu progresso salvo. Continuar?')) return;
+  state = { checks:{}, counters:{} };
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  render();
+});
+
+// Recupera progresso salvo (se houver) e desenha a interface.
+loadStateSync();
+render();
+</script>
+</body>
+</html>
